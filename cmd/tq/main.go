@@ -1,26 +1,25 @@
-// Command tq runs a tq query — a pipeline of relational verbs with tsvsheet
-// expressions — over a TSV or .tsvt table, TSV in, TSV out. The command tree
-// lives in internal/cli.
+// Command tq queries TSV with a pipeline of relational verbs. See
+// https://tsvsheet.github.io/docs.tq.go/.
 package main
 
 import (
 	"context"
 	"os"
+	"time"
 
-	"github.com/tsvsheet/tq.go/internal/cli"
+	"github.com/tsvsheet/tq.go/internal/command"
 )
 
-// version is the application version, set via ldflags: -X main.version=1.0.0.
+// version is the version of the program. The release sets it with the linker flag
+// -X main.version.
 var version = "dev"
 
-// osExit is indirected so tests can observe the process exit code.
-var osExit = os.Exit
-
-func main() { osExit(run(os.Args)) }
-
-// run wires the build version into the CLI and executes it, returning the
-// process exit code. Keeping the logic here (rather than in main) makes the
-// whole entry path testable.
-func run(args []string) int {
-	return cli.Run(context.Background(), cli.Version(version), args)
+func main() {
+	os.Exit(int(command.Main(context.Background(), command.Env{
+		In:      os.Stdin,
+		Out:     os.Stdout,
+		Err:     os.Stderr,
+		Now:     time.Now,
+		Version: version,
+	}, os.Args)))
 }

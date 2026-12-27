@@ -1,4 +1,4 @@
-package cli
+package command
 
 import (
 	"context"
@@ -24,15 +24,18 @@ func runMan(w io.Writer, root *cli.Command) error {
 // form, generated from the same command tree that serves --help.
 func manCommand() *cli.Command {
 	return &cli.Command{
-		Name:  cmdMan,
+		Name:  "man",
 		Usage: "Print the man page (roff) to stdout.",
 		Description: `Print the manual page for the whole CLI in roff form, generated from the
 same command tree that serves --help.
 
 Examples:
-  tq man | man -l -        # read it now
+  tq man | man -l -       # read it now
   tq man > tq.1           # what packagers install as man1/tq.1`,
 		Action: func(_ context.Context, c *cli.Command) error {
+			if err := atMost(0, c.Args()); err != nil {
+				return err
+			}
 			return runMan(c.Root().Writer, c.Root())
 		},
 	}
@@ -81,8 +84,7 @@ func manHeader(root *cli.Command) string {
 }
 
 // manSynopsis renders the SYNOPSIS: the root's own argument form when the root
-// command runs directly (ArgsUsage set), always followed by the subcommand
-// form.
+// command runs directly (ArgsUsage set), and then the subcommand form.
 func manSynopsis(root *cli.Command) string {
 	s := ".SH SYNOPSIS\n"
 	if root.ArgsUsage != "" {
@@ -122,40 +124,31 @@ func proseLine(st proseState, line manLine) (string, proseState) {
 		return proseClose(st), proseBreak
 	}
 	if isIndented(line) {
-		return proseOpen(st, proseExample) + roffLine(line) + "\n", proseExample
+		return proseOpen(st, proseExample, ".EX\n") + roffLine(line) + "\n", proseExample
 	}
-	return proseClose(st) + proseOpen(st, proseText) + roffLine(line) + "\n", proseText
+	return proseClose(st) + proseOpen(st, proseText, ".PP\n") + roffLine(line) + "\n", proseText
 }
 
+// roffRequest is a line that tells roff what to do.
+type roffRequest = string
+
 // proseOpen emits the opening request for want when st is not already inside
-// that block kind: .EX for an example, .PP for filled text, nothing for a
-// break. The switch is exhaustive over the block kinds, so a new one has to be
-// given its own request here rather than inheriting .PP.
-func proseOpen(st, want proseState) string {
+// that block kind.
+func proseOpen(st, want proseState, request roffRequest) string {
 	if st == want {
 		return ""
-	}
-	request := ""
-	switch want {
-	case proseExample:
-		request = ".EX\n"
-	case proseText:
-		request = ".PP\n"
-	case proseBreak:
 	}
 	return request
 }
 
-// proseClose ends an open .EX block; filled paragraphs and breaks need no
-// terminator. Exhaustive over the block kinds for the same reason as proseOpen.
+// proseClose ends an open .EX block; filled paragraphs need no terminator.
 func proseClose(st proseState) string {
-	terminator := ""
 	switch st {
-	case proseExample:
-		terminator = ".EE\n"
 	case proseBreak, proseText:
+		return ""
+	case proseExample:
 	}
-	return terminator
+	return ".EE\n"
 }
 
 // isIndented reports whether line belongs to a literal example block.
