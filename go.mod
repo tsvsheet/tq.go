@@ -6,7 +6,7 @@ require (
 	github.com/gomatic/go-error v0.3.19
 	github.com/gomatic/go-log v0.4.0
 	github.com/tsvsheet/go-tq v0.2.0
-	github.com/urfave/cli/v3 v3.11.0
+	github.com/urfave/cli/v3 v3.17.1
 )
 
 require (
