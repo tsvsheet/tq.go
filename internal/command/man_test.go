@@ -19,11 +19,11 @@ func TestManEmitsRoff(t *testing.T) {
 	for _, want := range []string{
 		`.TH TQ 1`,
 		".SH NAME\ntq \\- Query TSV with a pipeline of relational verbs",
-		".SH SYNOPSIS",
+		".SH SYNOPSIS\n.B tq\n[\\fIglobal options\\fR] <query> [file]\n.br\n.B tq\n",
 		".SH GLOBAL OPTIONS",
 		".SH COMMANDS",
-		".SS \"completion\"\n.B tq completion",
-		".SS \"man\"\n.B tq man",
+		".SS \"completion\"\n.B tq completion\n[\\fIoptions\\fR] <shell>\n",
+		".SS \"man\"\n.B tq man\n[\\fIoptions\\fR]\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("man output missing %q: %q", want, out[:min(len(out), 200)])
@@ -42,6 +42,7 @@ func TestManFormatting(t *testing.T) {
 	out := got.out
 	for _, want := range []string{
 		".TP\n\\fB\\-\\-max\\-cells\\fR=\\fIvalue\\fR\n",
+		"\\fB\\-\\-version\\fR, \\fB\\-v\\fR\n",
 		"(default: \"text\")",
 		".EX\n  tq man | man -l -",
 	} {
