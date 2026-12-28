@@ -15,11 +15,18 @@ import (
 var version = "dev"
 
 func main() {
-	os.Exit(int(command.Main(context.Background(), command.Env{
+	run(context.Background(), command.Env{
 		In:      os.Stdin,
 		Out:     os.Stdout,
 		Err:     os.Stderr,
 		Now:     time.Now,
 		Version: version,
-	}, os.Args)))
+	}, os.Args, os.Exit)
+}
+
+// run runs the program. It calls exit only for an exit code other than 0.
+func run(ctx context.Context, env command.Env, args []string, exit func(int)) {
+	if code := int(command.Main(ctx, env, args)); code != 0 {
+		exit(code)
+	}
 }
